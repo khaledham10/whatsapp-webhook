@@ -1,0 +1,5 @@
+# Serveur du webhook. Cloud Run parle en HTTP/2 au conteneur (port nommé h2c) :
+# c'est ce qui lève la limite de 32 Mo par requête.
+bind = ["0.0.0.0:8080"]
+workers = 1
+accesslog = "-"

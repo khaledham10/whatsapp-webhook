@@ -1,0 +1,125 @@
+name: bazar
+version: 1
+description: Workflow Bazar Atlas - besoin → specs → conception technique (Mermaid) → tâches. Concis.
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Le besoin, exprimé clairement et brièvement
+    template: proposal.md
+    instruction: |
+      ÉTAPE 1 - CHALLENGER LE BESOIN (avant d'écrire quoi que ce soit) :
+      si ce besoin a déjà été challengé avec "grilling" dans un explore de cette
+      conversation et que l'utilisateur a confirmé la compréhension partagée, passe
+      directement à l'étape 2 en t'appuyant sur les décisions prises. Sinon :
+      appelle le Skill tool avec "grilling" et challenge l'utilisateur sur sa demande
+      (besoin réel, périmètre, hors périmètre, cas limites, priorités, contraintes).
+      Questions en français, par rounds, avec ta réponse recommandée.
+      Les faits du dépôt (specs existantes, code) : va les chercher toi-même.
+      N'écris proposal.md (ni aucun autre artefact) que lorsque l'utilisateur confirme
+      que la compréhension est partagée. Si le Skill tool ou le skill "grilling" est
+      indisponible, suis la même démarche à la main.
+
+      ÉTAPE 2 - Rédige le BESOIN issu de cet échange. Peu verbeux : phrases courtes,
+      listes, aucune redite. Cible : une demi-page.
+
+      Sections :
+      - **Besoin** : 1 à 3 phrases. Quel problème, pour qui, pourquoi maintenant.
+      - **Ce qui change** : liste à puces, concrète. Marque **BREAKING** si besoin.
+      - **Hors périmètre** : ce qu'on ne fait pas dans ce changement.
+      - **Capabilities** : nouvelles et modifiées (voir ci-dessous).
+      - **Impact** : code, API, dépendances touchés. Une ligne par élément.
+
+      N'invente rien : uniquement ce que l'utilisateur a demandé ou validé.
+      Si un point du besoin est ambigu, pose la question au lieu de supposer.
+
+      Capabilities (contrat avec les specs) :
+      - Avant de remplir, lance `openspec list --specs` puis lis en entier les specs liées
+        (`openspec show "<spec-id>" --type spec`). Réutilise le chemin exact d'une capability
+        existante plutôt que d'en créer une quasi-doublon.
+      - Nouvelle capability : nom kebab-case d'un comportement durable (ex. `catalogue-articles`),
+        pas du travail en cours. Chacune donne `specs/<chemin>/spec.md`.
+      - Capability modifiée : seulement si les exigences changent.
+      - Aucun changement de comportement (outillage, refactor, doc) : mets `skip_specs: true`
+        dans `.openspec.yaml` au lieu d'inventer une exigence.
+    requires: []
+
+  - id: specs
+    generates: "specs/**/*.md"
+    description: Le comportement attendu, testable
+    template: spec.md
+    instruction: |
+      Décris CE QUE le système fait, pas comment. Concis : une exigence = un comportement.
+      Pas de noms de classes, de librairies ni d'étapes d'implémentation (→ design.md).
+
+      Un fichier `specs/<chemin>/spec.md` par capability listée dans la proposal, chemin exact.
+      Écris-les un par un ; ne réécris pas un fichier existant sans demande.
+
+      Format (obligatoire, sinon la validation échoue) :
+      - Sections delta : `## ADDED Requirements`, `## MODIFIED Requirements`,
+        `## REMOVED Requirements` (avec **Reason** et **Migration**), `## RENAMED Requirements` (FROM:/TO:).
+      - `### Requirement: <nom>` puis une description de 500 caractères max, avec SHALL/MUST.
+      - Au moins un `#### Scenario: <nom>` (exactement 4 #) par exigence, avec
+        `- **WHEN** …` (ou GIVEN) et `- **THEN** …`.
+      - Nouvelle capability uniquement : commence par `## Purpose` (1-2 phrases, 50+ caractères).
+      - MODIFIED : recopie le bloc d'exigence ENTIER depuis
+        `<planningHome.root>/openspec/specs/<chemin>/spec.md` puis modifie-le. Si tu ajoutes un
+        comportement sans changer l'existant, utilise ADDED.
+
+      Chaque scénario doit pouvoir devenir un test.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Conception technique, avec diagramme(s) Mermaid
+    template: design.md
+    instruction: |
+      Rédige la CONCEPTION TECHNIQUE : comment on construit ce qui est décrit dans les specs.
+      Toujours produit. Peu verbeux : listes et diagrammes plutôt que paragraphes.
+      Ne répète ni la proposal ni les specs : renvoie vers elles.
+
+      Sections :
+      - **Contexte** : état actuel et contraintes utiles, en quelques puces.
+      - **Architecture** : au moins un diagramme Mermaid (bloc ```mermaid). Choisis le plus parlant :
+        `flowchart` (composants, flux), `sequenceDiagram` (interactions),
+        `erDiagram` (modèle de données), `classDiagram`, `stateDiagram-v2` (cycle de vie).
+        Un modèle de données nouveau ou modifié a TOUJOURS son `erDiagram`.
+        Les diagrammes doivent être valides et lisibles : peu de nœuds, libellés courts.
+      - **Décisions** : un choix par puce → raison, et l'alternative écartée.
+      - **Risques** : `[Risque] → Mitigation`. Omettre si aucun.
+      - **Questions ouvertes** : seulement ce qui peut attendre sans changer specs, approche ou tâches.
+        Sinon, pose la question à l'utilisateur maintenant. Omettre si aucune.
+    requires:
+      - proposal
+
+  - id: tasks
+    generates: tasks.md
+    description: Checklist d'implémentation
+    template: tasks.md
+    instruction: |
+      Découpe l'implémentation en tâches courtes. Une ligne par tâche.
+
+      Avant d'écrire, vérifie les Questions ouvertes de design.md : si l'une change ce qui est
+      construit, règle-la avec l'utilisateur d'abord.
+
+      Format (lu par la phase apply) :
+      - Groupes `## N. Nom`, tâches `- [ ] N.M Description` ; une tâche est faite avec `- [x]`.
+      - Chaque tâche dit comment la vérifier (test, commande, comportement observable).
+      - Ordre par dépendance. Chaque groupe inclut ses propres tests et sa doc ;
+        pas de groupe final « tests » ou « doc ».
+      - Étapes post-implémentation (archive…) : puces simples dans `## Suite du workflow`.
+    requires:
+      - specs
+      - design
+
+apply:
+  requires: [ tasks ]
+  tracks: tasks.md
+  instruction: |
+    Lis proposal, specs et design, traite les tâches dans l'ordre et coche-les au fur et à mesure.
+    Avant d'écrire du code, charge les skills `clean-code` et `solid` (Skill tool) et applique-les ;
+    repasse leurs checklists avant de rendre la main.
+    Quand toutes les tâches sont cochées, lance le skill `sync-architecture` (Skill tool) pour
+    mettre à jour le schéma global de l'architecture.
+    Respecte la conception ; si elle doit changer, arrête-toi et propose de mettre à jour le changement.
+    En cas de blocage ou de doute, pose la question.
