@@ -30,8 +30,8 @@ Une requête est un `POST` en `multipart/form-data`, signé par l'en-tête
 |---|---|
 | Signature absente ou fausse | 401, rien n'est stocké ni publié |
 | Message invalide (commande mal formée, fichier manquant ou trop lourd) | 400 |
-| Média écrit, message publié | 200 |
-| Échec Cloud Storage ou Pub/Sub | 500 : le chat propose « renvoyer » |
+| Média écrit, message publié | 200, JSON `{"gcs_uri": "gs://…/<commande>/<id>.<ext>"}` (`null` pour un texte) |
+| Échec Cloud Storage ou Pub/Sub | 500 : texte à renvoyer, média à joindre de nouveau |
 | Autre méthode que `POST` | 405 |
 
 Chaque message publié contient `{"message": …, "media": {gcs_uri, mime_type, size_bytes} | null}`

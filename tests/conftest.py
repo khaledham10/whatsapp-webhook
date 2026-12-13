@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
 
 from chat_webhook.claim_message import ClaimMessage
 from chat_webhook.config import Settings
@@ -74,8 +75,17 @@ def post(
 def signed_post(
     client: TestClient, message: dict | str | None, upload: Upload | None = None
 ) -> int:
+    return signed_response(client, message, upload).status_code
+
+
+def signed_response(
+    client: TestClient, message: dict | str | None, upload: Upload | None = None
+) -> Response:
     body, content_type = multipart_body(message, upload)
-    return post(client, body, content_type, f"sha256={sign(body, SHARED_SECRET)}")[0]
+    signature = f"sha256={sign(body, SHARED_SECRET)}"
+    return client.post(
+        "/", content=body, headers={"Content-Type": content_type, "X-Signature-256": signature}
+    )
 
 
 class FakeArchive:

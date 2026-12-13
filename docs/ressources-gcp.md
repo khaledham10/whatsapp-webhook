@@ -17,6 +17,8 @@ avec `terraform state list` et `terraform state show <ressource>` (depuis `infra
 | | | | `roles/storage.objectCreator` | bucket `…-chat-media` uniquement (création, sans lecture ni suppression) | ✅ 2026-12-13 |
 | | | | `roles/secretmanager.secretAccessor` | secret `chat-shared-secret` uniquement | ✅ 2026-12-13 |
 | `allUsers` | public | le chat (et n'importe qui) | `roles/run.invoker` | service Cloud Run `chat-webhook` uniquement | ✅ 2026-12-13 |
+| `chat-reclamation-run@…` | compte de service | le chat (dépôt `bazar-atlas`, son propre Terraform) | `roles/storage.objectViewer` | bucket `…-chat-media` uniquement (lecture : affiche les médias sans copie) | ✅ 2026-12-13 |
+| | | | `roles/secretmanager.secretAccessor` | secret `chat-shared-secret` uniquement | ✅ 2026-12-13 |
 | Agent de service Cloud Run (`service-418465047217@serverless-robot-prod…`) | géré par Google | Cloud Run, pour tirer l'image | lecture Artifact Registry (accordé d'office dans le projet) | projet | ✅ |
 
 `allUsers` n'est pas une faille : le service rejette (401) tout appel sans signature HMAC
@@ -85,6 +87,9 @@ L'abonnement `sub_chat` (créé à la main sur `chat-inbound`) remplace `sub_wha
 |---|---|---|
 | Images Docker | `europe-west1-docker.pkg.dev/metal-calculus-508111-p8/chat-webhook/chat-webhook:<tag>` | `docker push` puis `gcloud run deploy` (README) |
 | Révisions Cloud Run | une par `gcloud run deploy` (image) ou `apply` (configuration) | Cloud Run |
+
+Les droits de `chat-reclamation-run` sur le bucket et le secret sont déclarés dans
+`bazar-atlas/infra/terraform/` (ajouts IAM, sans modifier les ressources de ce dépôt).
 
 ### Valeur ajoutée hors Terraform
 

@@ -14,6 +14,7 @@ from conftest import (
     multipart_body,
     post,
     signed_post,
+    signed_response,
 )
 
 PHOTO = Upload(b"jpeg-bytes", "image/jpeg", "photo.jpg")
@@ -34,6 +35,23 @@ def test_photo_is_stored_under_its_order_then_published(client, publisher, archi
     [(message, media)] = publisher.published
     assert media.gcs_uri == "gs://demo-chat-media/BA-2026-000301/m-1.jpg"
     assert message.content["text"] == "colis abîmé"
+
+
+def test_accepted_photo_response_gives_its_link(client):
+    response = signed_response(client, claim("image"), PHOTO)
+
+    assert response.status_code == 200
+    assert response.json() == {"gcs_uri": "gs://demo-chat-media/BA-2026-000301/m-1.jpg"}
+
+
+def test_accepted_text_response_has_no_link(client):
+    assert signed_response(client, claim()).json() == {"gcs_uri": None}
+
+
+def test_resent_photo_gets_the_same_link(client):
+    first = signed_response(client, claim("image"), PHOTO).json()
+
+    assert signed_response(client, claim("image"), PHOTO).json() == first
 
 
 def test_voice_note_is_published_with_its_link(client, publisher):
